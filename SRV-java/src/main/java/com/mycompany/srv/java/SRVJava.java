@@ -7,7 +7,7 @@ package com.mycompany.srv.java;
 import java.awt.Color;
 import javax.swing.UIManager;
 import com.formdev.flatlaf.FlatLightLaf;
-import view.UI.LoginForm;
+import views.UI.LoginForm;
 /**
  *
  * @author Lenovo

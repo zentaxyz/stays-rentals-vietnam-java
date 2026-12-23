@@ -2,7 +2,7 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
  */
-package view.UI;
+package views.UI;
 
 import java.awt.Font;
 import java.net.URL;
@@ -114,7 +114,6 @@ public class LoginForm extends javax.swing.JFrame {
         btnForgotPassword = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
-        setPreferredSize(new java.awt.Dimension(460, 520));
         setResizable(false);
 
         lblLogo.setPreferredSize(new java.awt.Dimension(360, 400));
@@ -246,7 +245,8 @@ public class LoginForm extends javax.swing.JFrame {
         if (user != null) {
             JOptionPane.showMessageDialog(this, "Xin chào " + user.getHoTen() + " (" + user.getVaiTro() + ")");
             // Sau này mở Dashboard theo user.getVaiTro() rồi đóng form hiện tại:
-            // this.dispose();
+            new MainDashboard(user).setVisible(true);
+            this.dispose();
         } else {
             JOptionPane.showMessageDialog(this, "Sai email/SĐT hoặc mật khẩu!", "Lỗi đăng nhập", JOptionPane.ERROR_MESSAGE);
         }
