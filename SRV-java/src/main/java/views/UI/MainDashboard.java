@@ -84,7 +84,7 @@ public class MainDashboard extends javax.swing.JFrame {
         }
 
         switch (role) {
-            case "HOST":
+            case "CHU_NHA":
                 lblRole.setText("Chủ nhà");
                 lblRole.putClientProperty(FlatClientProperties.STYLE,
                     "arc: 999; background: #FFF0F0; foreground: #E11D48; font: bold 12"
@@ -93,7 +93,7 @@ public class MainDashboard extends javax.swing.JFrame {
                 btnTabHostBookings.setVisible(true);
                 break;
 
-            case "ADMIN":
+            case "QUAN_TRI":
                 lblRole.setText("Quản trị viên");
                 lblRole.putClientProperty(FlatClientProperties.STYLE,
                     "arc: 999; background: #F3E8FF; foreground: #7E22CE; font: bold 12"
@@ -103,7 +103,7 @@ public class MainDashboard extends javax.swing.JFrame {
                 btnTabAdminUsers.setVisible(true);
                 break;
 
-            default: // GUEST
+            default: // KHACH
                 lblRole.setText("Khách thuê");
                 lblRole.putClientProperty(FlatClientProperties.STYLE,
                     "arc: 999; background: #E0F2FE; foreground: #0369A1; font: bold 12"
@@ -120,20 +120,20 @@ public class MainDashboard extends javax.swing.JFrame {
         String role = currentUser.getVaiTro().toUpperCase();
 
         switch (role) {
-            case "HOST":
+            case "CHU_NHA":
                 panelContent.add(new JPanel(), "HOST_ROOMS");    // TODO: new HostRoomsPanel(currentUser)
                 panelContent.add(new JPanel(), "HOST_BOOKINGS"); // TODO: new HostBookingsPanel(currentUser)
                 switchTab("HOST_ROOMS", btnTabHostRooms);
                 break;
 
-            case "ADMIN":
+            case "QUAN_TRI":
                 panelContent.add(new JPanel(), "ADMIN_STATS");   // TODO: new AdminStatsPanel(currentUser)
                 panelContent.add(new JPanel(), "ADMIN_APPROVE"); // TODO: new AdminApprovePanel(currentUser)
                 panelContent.add(new JPanel(), "ADMIN_USERS");   // TODO: new AdminUsersPanel(currentUser)
                 switchTab("ADMIN_APPROVE", btnTabAdminApprove);
                 break;
 
-            default: // GUEST
+            default: // KHACH
                 panelContent.add(new JPanel(), "EXPLORE");       // TODO: new ExploreRoomsPanel(currentUser)
                 panelContent.add(new JPanel(), "HISTORY");       // TODO: new BookingHistoryPanel(currentUser)
                 switchTab("EXPLORE", btnTabExplore);
