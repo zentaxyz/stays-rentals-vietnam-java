@@ -1,0 +1,15 @@
+# Thu muc build Maven
+/SRV-java/target/
+
+# File cau hinh rieng cua NetBeans / IDE
+nbproject/private/
+nbactions.xml
+nb-configuration.xml
+.idea/
+.vscode/
+*.iml
+
+# File he thong & log
+.DS_Store
+Thumbs.db
+*.log
