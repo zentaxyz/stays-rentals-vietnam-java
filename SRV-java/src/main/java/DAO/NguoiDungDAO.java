@@ -86,30 +86,5 @@ public class NguoiDungDAO {
         e.printStackTrace();
     }
     return false;
-    }
-    
-    public NguoiDung findById(int maNguoiDung) {
-        String sql = "SELECT ma_nguoi_dung, ho_ten, email, mat_khau_hash, so_dien_thoai, vai_tro "
-                   + "FROM NguoiDung WHERE ma_nguoi_dung = ?";
-        try (Connection conn = DBConnect.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, maNguoiDung);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return new NguoiDung(
-                        rs.getInt("ma_nguoi_dung"),
-                        rs.getString("ho_ten"),
-                        rs.getString("email"),
-                        rs.getString("mat_khau_hash"),
-                        rs.getString("so_dien_thoai"),
-                        rs.getString("vai_tro")
-                    );
-                }
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return null;
-    }
-
+    }   
 }
