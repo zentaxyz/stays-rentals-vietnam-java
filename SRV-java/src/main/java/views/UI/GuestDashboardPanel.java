@@ -12,6 +12,7 @@ import model.NguoiDung;
 public class GuestDashboardPanel extends javax.swing.JPanel {
     private NguoiDung currentUser;
     private boolean isResettingFilters = false;
+    private Runnable onBookingSuccess;
     private java.util.function.Consumer<model.Phong> onRoomClick;
     private final service.PhongService phongService = new service.PhongService();
     private static final java.util.Map<String, javax.swing.ImageIcon> IMAGE_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
@@ -22,12 +23,18 @@ public class GuestDashboardPanel extends javax.swing.JPanel {
     private static final java.awt.Color COLOR_MUTED = new java.awt.Color(153, 153, 153);
     private static final java.awt.Color COLOR_TEXT  = new java.awt.Color(30, 41, 59);
 
+    public GuestDashboardPanel(NguoiDung currentUser) {
+        this.currentUser = currentUser;
+        this.onRoomClick = this::handleRoomBooking;
+        initComponents();
+        initRuntimeLogic();
+    }
 
-public GuestDashboardPanel(NguoiDung currentUser, java.util.function.Consumer<model.Phong> onRoomClick) {
-    this.currentUser = currentUser;
-    this.onRoomClick = onRoomClick;
-    initComponents();
-    initRuntimeLogic();
+    public GuestDashboardPanel(NguoiDung currentUser, java.util.function.Consumer<model.Phong> onRoomClick) {
+        this.currentUser = currentUser;
+        this.onRoomClick = (onRoomClick != null) ? onRoomClick : this::handleRoomBooking;
+        initComponents();
+        initRuntimeLogic();
 }
 
 
@@ -35,8 +42,185 @@ public GuestDashboardPanel(NguoiDung currentUser, java.util.function.Consumer<mo
      * Creates new form GuestDashboardPanel
      */
     public GuestDashboardPanel() {
+        this.onRoomClick = this::handleRoomBooking;
         initComponents();
         initRuntimeLogic();
+    }
+    
+    public void setOnBookingSuccess(Runnable onBookingSuccess) {
+        this.onBookingSuccess = onBookingSuccess;
+    }
+    
+    private void handleRoomBooking(model.Phong phong) {
+        if (phong == null) return;
+
+        java.awt.Window owner = javax.swing.SwingUtilities.getWindowAncestor(this);
+        final RoomDetailDialog[] holder = new RoomDetailDialog[1];
+
+        RoomDetailDialog dialog = new RoomDetailDialog(owner, currentUser, phong, selectedRoom -> {
+            RoomDetailDialog d = holder[0];
+            if (d == null) return;
+
+            if (currentUser == null) {
+                javax.swing.JOptionPane.showMessageDialog(
+                    this,
+                    "Vui lòng đăng nhập để đặt phòng.",
+                    "Thông báo",
+                    javax.swing.JOptionPane.WARNING_MESSAGE
+                );
+                return;
+            }
+
+            java.util.Date checkIn = d.getCheckInDate();
+            java.util.Date checkOut = d.getCheckOutDate();
+            int guests = d.getGuestCount();
+            String note = d.getNoteText();
+
+            java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+            java.time.LocalDate dIn = (checkIn != null)
+                ? checkIn.toInstant().atZone(zone).toLocalDate()
+                : java.time.LocalDate.now();
+            java.time.LocalDate dOut = (checkOut != null)
+                ? checkOut.toInstant().atZone(zone).toLocalDate()
+                : dIn.plusDays(1);
+
+            if (!dOut.isAfter(dIn)) {
+                javax.swing.JOptionPane.showMessageDialog(this, "Ngày trả phòng phải sau ngày nhận phòng.");
+                return;
+            }
+
+            DAO.DatPhongDAO dpDao = new DAO.DatPhongDAO();
+            if (dpDao.isTrungLich(selectedRoom.getMaPhong(), dIn, dOut)) {
+                javax.swing.JOptionPane.showMessageDialog(this, "Phòng đã có đơn đặt trùng khoảng ngày này.");
+                return;
+            }
+
+            long soDem = Math.max(1, java.time.temporal.ChronoUnit.DAYS.between(dIn, dOut));
+            java.math.BigDecimal donGia = selectedRoom.getGiaMoiDem() != null
+                ? selectedRoom.getGiaMoiDem()
+                : java.math.BigDecimal.ZERO;
+            java.math.BigDecimal tamTinh = donGia.multiply(java.math.BigDecimal.valueOf(soDem));
+
+            java.math.BigDecimal finalTotal = d.getFinalTotal();
+            java.math.BigDecimal tongTienLuu = (finalTotal != null && finalTotal.compareTo(java.math.BigDecimal.ZERO) > 0)
+                ? finalTotal
+                : tamTinh;
+
+            java.math.BigDecimal soTienGiam = tamTinh.subtract(tongTienLuu);
+            if (soTienGiam.compareTo(java.math.BigDecimal.ZERO) < 0) {
+                soTienGiam = java.math.BigDecimal.ZERO;
+            }
+
+            Integer maKm = d.getAppliedPromoId();
+
+            model.DatPhong dp = new model.DatPhong();
+            dp.setMaPhong(selectedRoom.getMaPhong());
+            dp.setMaKhach(currentUser.getMaNguoiDung());
+            dp.setNgayNhanPhong(dIn);
+            dp.setNgayTraPhong(dOut);
+            dp.setSoKhach(guests);
+            dp.setTongTien(tongTienLuu);
+            dp.setSoTienGiam(soTienGiam);
+            dp.setMaKhuyenMai(maKm);
+            dp.setTrangThai("CHO_DUYET");
+            dp.setGhiChu(note);
+
+            if (!dpDao.insert(dp)) {
+                javax.swing.JOptionPane.showMessageDialog(
+                    this,
+                    "Lưu đơn đặt phòng thất bại. Kiểm tra log Output để xem lỗi SQL.",
+                    "Lỗi",
+                    javax.swing.JOptionPane.ERROR_MESSAGE
+                );
+                return;
+            }
+
+            if (maKm != null) {
+                new DAO.KhuyenMaiDAO().tangLuotSuDungById(maKm);
+            }
+
+            javax.swing.JOptionPane.showMessageDialog(
+                this,
+                "Đã đặt phòng: " + selectedRoom.getTieuDe()
+                + "\nSố đêm: " + soDem + " | Khách: " + guests
+                + (note == null || note.isBlank() ? "" : "\nGhi chú: " + note),
+                "Xác nhận",
+                javax.swing.JOptionPane.INFORMATION_MESSAGE
+            );
+
+            if (onBookingSuccess != null) {
+                onBookingSuccess.run();
+            }
+        });
+
+        holder[0] = dialog;
+
+        javax.swing.JLabel imgLbl = dialog.getImageLabel();
+        loadDialogImage(imgLbl, phong.getDuongDanAnh());
+        if (imgLbl != null) {
+            imgLbl.addComponentListener(new java.awt.event.ComponentAdapter() {
+                private int lastW = -1;
+
+                @Override
+                public void componentResized(java.awt.event.ComponentEvent e) {
+                    int w = imgLbl.getWidth();
+                    if (w >= 300 && lastW > 0 && Math.abs(w - lastW) > 60) {
+                        lastW = w;
+                        loadDialogImage(imgLbl, phong.getDuongDanAnh());
+                    } else if (w >= 300 && lastW < 0) {
+                        lastW = w;
+                    }
+                }
+            });
+        }
+
+        dialog.setVisible(true);
+    }
+    
+    private void loadDialogImage(javax.swing.JLabel lbl, String path) {
+        if (lbl == null) return;
+        if (path == null || path.isBlank()) {
+            lbl.setText("Không có ảnh");
+            return;
+        }
+
+        String key = path.trim().replace('\\', '/');
+        java.awt.Component host = lbl.getParent();
+        final int targetW = (host != null && host.getWidth() > 40) ? host.getWidth() : 540;
+        final int targetH = (host != null && host.getHeight() > 40) ? host.getHeight() : 200;
+
+        new javax.swing.SwingWorker<javax.swing.ImageIcon, Void>() {
+            @Override
+            protected javax.swing.ImageIcon doInBackground() {
+                try {
+                    java.net.URL url = getClass().getResource(key.startsWith("/") ? key : "/" + key);
+                    if (url == null) return null;
+                    java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(url);
+                    if (img == null) return null;
+                    java.awt.Image scaled = img.getScaledInstance(targetW, targetH, java.awt.Image.SCALE_SMOOTH);
+                    return new javax.swing.ImageIcon(scaled);
+                } catch (Exception ex) {
+                    return null;
+                }
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    javax.swing.ImageIcon icon = get();
+                    if (icon != null) {
+                        lbl.setText(null);
+                        lbl.setIcon(icon);
+                        lbl.revalidate();
+                        lbl.repaint();
+                    } else {
+                        lbl.setText("Không có ảnh");
+                    }
+                } catch (Exception ex) {
+                    lbl.setText("Không có ảnh");
+                }
+            }
+        }.execute();
     }
     
     private void resetField(javax.swing.JTextField field, String placeholder) {
@@ -61,19 +245,16 @@ public GuestDashboardPanel(NguoiDung currentUser, java.util.function.Consumer<mo
         pnlGrid.setOpaque(true);
         pnlGrid.setBackground(bgCanvas);
         pnlGrid.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 4, 12, 4));
-        
+
         javax.swing.JPanel gridWrapper = new javax.swing.JPanel(new java.awt.BorderLayout());
         gridWrapper.setOpaque(true);
         gridWrapper.setBackground(bgCanvas);
         gridWrapper.add(pnlGrid, java.awt.BorderLayout.NORTH);
         scrollRooms.setViewportView(gridWrapper);
 
-        
         installPlaceholder(txtKeyword, PH_KEYWORD);
         installPlaceholder(txtMinPrice, PH_MIN);
         installPlaceholder(txtMaxPrice, PH_MAX);
-
-
 
         loadRooms(null, null, null, null);
     }
@@ -130,11 +311,9 @@ public GuestDashboardPanel(NguoiDung currentUser, java.util.function.Consumer<mo
                 int w = getWidth();
                 int h = getHeight();
 
-                // Nền trắng bo góc
                 g2.setColor(java.awt.Color.WHITE);
                 g2.fill(new java.awt.geom.RoundRectangle2D.Float(1, 1, w - 2, h - 2, arc, arc));
 
-                // Viền hồng bo góc
                 g2.setColor(currentBorder[0]);
                 g2.setStroke(new java.awt.BasicStroke(1.5f));
                 g2.draw(new java.awt.geom.RoundRectangle2D.Float(1, 1, w - 2, h - 2, arc, arc));
@@ -146,7 +325,7 @@ public GuestDashboardPanel(NguoiDung currentUser, java.util.function.Consumer<mo
         card.setOpaque(false);
         card.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
         card.setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 8, 8, 8));
-        
+
         card.setPreferredSize(new java.awt.Dimension(320, 265));
         card.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, 265));
 
@@ -269,11 +448,11 @@ public GuestDashboardPanel(NguoiDung currentUser, java.util.function.Consumer<mo
     }
         
         private java.math.BigDecimal parsePrice(javax.swing.JTextField field, String placeholder) {
-    if (field == null) return null;
-    String raw = field.getText();
-    if (raw == null || raw.isBlank() || raw.equals(placeholder)) return null;
-    String digits = raw.replaceAll("[^0-9]", "");
-    return digits.isEmpty() ? null : new java.math.BigDecimal(digits);
+            if (field == null) return null;
+            String raw = field.getText();
+            if (raw == null || raw.isBlank() || raw.equals(placeholder)) return null;
+            String digits = raw.replaceAll("[^0-9]", "");
+            return digits.isEmpty() ? null : new java.math.BigDecimal(digits);
 }
 
     /**
@@ -352,15 +531,12 @@ public GuestDashboardPanel(NguoiDung currentUser, java.util.function.Consumer<mo
     
     private void btnSearchActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSearchActionPerformed
         String kw = txtKeyword.getText().trim();
-    if (kw.isEmpty() || kw.equals(PH_KEYWORD)) kw = null;
-
-    String city = (String) cboCity.getSelectedItem();
-    if ("Tất cả".equals(city)) city = null;
-
-    java.math.BigDecimal minP = parsePrice(txtMinPrice, PH_MIN);
-    java.math.BigDecimal maxP = parsePrice(txtMaxPrice, PH_MAX);
-
-    loadRooms(kw, city, minP, maxP);
+        if (kw.isEmpty() || kw.equals(PH_KEYWORD)) kw = null;
+        String city = (String) cboCity.getSelectedItem();
+        if ("Tất cả".equals(city)) city = null;
+        java.math.BigDecimal minP = parsePrice(txtMinPrice, PH_MIN);
+        java.math.BigDecimal maxP = parsePrice(txtMaxPrice, PH_MAX);
+        loadRooms(kw, city, minP, maxP);
     }//GEN-LAST:event_btnSearchActionPerformed
 
     private void txtKeywordActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtKeywordActionPerformed
