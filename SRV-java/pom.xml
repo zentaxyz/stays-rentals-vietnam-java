@@ -9,27 +9,71 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>27</maven.compiler.release>
         <exec.mainClass>com.mycompany.srv.java.SRVJava</exec.mainClass>
+        <exec.vmArgs>-Djava.library.path=${project.build.directory}/native --enable-native-access=ALL-UNNAMED</exec.vmArgs>
     </properties>
     <dependencies>
-    <!-- 1. Driver ket noi SQL Server [SRV-DB] -->
-    <dependency>
-        <groupId>com.microsoft.sqlserver</groupId>
-        <artifactId>mssql-jdbc</artifactId>
-        <version>12.8.1.jre11</version>
-    </dependency>
+        <!-- 1. Driver ket noi SQL Server [SRV-DB] -->
+        <dependency>
+            <groupId>com.microsoft.sqlserver</groupId>
+            <artifactId>mssql-jdbc</artifactId>
+            <version>12.8.1.jre11</version>
+        </dependency>
 
-    <!-- 2. Ma hoa & kiem tra mat khau BCrypt -->
-    <dependency>
-        <groupId>org.mindrot</groupId>
-        <artifactId>jbcrypt</artifactId>
-        <version>0.4</version>
-    </dependency>
+        <!-- 2. Ma hoa & kiem tra mat khau BCrypt -->
+        <dependency>
+            <groupId>org.mindrot</groupId>
+            <artifactId>jbcrypt</artifactId>
+            <version>0.4</version>
+        </dependency>
 
-    <!-- 3. Giao dien Java Swing hien dai (FlatLaf) -->
-    <dependency>
-        <groupId>com.formdev</groupId>
-        <artifactId>flatlaf</artifactId>
-        <version>3.5.4</version>
-    </dependency>
-</dependencies>
+        <!-- 3. Giao dien Java Swing hien dai (FlatLaf) -->
+        <dependency>
+            <groupId>com.formdev</groupId>
+            <artifactId>flatlaf</artifactId>
+            <version>3.5.4</version>
+        </dependency>
+        <!-- Tai tu dong mssql-jdbc_auth (.dll) cho Windows Authentication -->
+        <dependency>
+            <groupId>com.microsoft.sqlserver</groupId>
+            <artifactId>mssql-jdbc_auth</artifactId>
+            <version>12.8.1.x64</version>
+            <type>dll</type>
+            <scope>runtime</scope>
+        </dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <!-- Copy file .dll tu Maven cache ra thu muc target/native -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.8.1</version>
+                <executions>
+                    <execution>
+                        <id>copy-mssql-dll</id>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>copy-dependencies</goal>
+                        </goals>
+                        <configuration>
+                            <includeTypes>dll</includeTypes>
+                            <outputDirectory>${project.build.directory}/native</outputDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- Tu dong gan java.library.path khi chay bang Maven -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.5.0</version>
+                <configuration>
+                    <arguments>
+                        <argument>-Djava.library.path=${project.build.directory}/native</argument>
+                    </arguments>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
 </project>
