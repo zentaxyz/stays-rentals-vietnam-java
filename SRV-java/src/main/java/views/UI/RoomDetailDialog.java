@@ -680,10 +680,16 @@ public class RoomDetailDialog extends javax.swing.JDialog {
                 );
                 for (java.awt.event.ActionListener al : btnSubmitReview.getActionListeners()) {
                     btnSubmitReview.removeActionListener(al);
+                    
                 }
+                for (java.awt.event.ActionListener al : btnSubmitReview.getActionListeners()) {
+                    btnSubmitReview.removeActionListener(al);
+                }
+                btnSubmitReview.addActionListener(this::btnSubmitReviewActionPerformed);
 
                 btnRow.add(btnSubmitReview);
                 pnlReviewFooter.add(btnRow);
+
             }
         }
 
@@ -1104,31 +1110,37 @@ public class RoomDetailDialog extends javax.swing.JDialog {
 
     private void btnSubmitReviewActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSubmitReviewActionPerformed
         if (currentUser == null) {
-            javax.swing.JOptionPane.showMessageDialog(this, "Vui lòng đăng nhập để gửi đánh giá.");
-            return;
+        javax.swing.JOptionPane.showMessageDialog(this, "Vui lòng đăng nhập để gửi đánh giá.");
+        return;
+    }
+    if (phong == null) {
+        return;
+    }
+    if (selectedRating < 1 || selectedRating > 5) {
+        javax.swing.JOptionPane.showMessageDialog(this, "Vui lòng chọn số sao từ 1 đến 5.");
+        return;
+    }
+    String comment = txtReviewComment != null ? txtReviewComment.getText().trim() : "";
+    if (comment.isEmpty()) {
+        javax.swing.JOptionPane.showMessageDialog(this, "Vui lòng nhập nội dung đánh giá.");
+        return;
+    }
+    Integer maDatPhong = danhGiaDAO.timMaDatPhongCoTheDanhGia(currentUser.getMaNguoiDung(), phong.getMaPhong());
+    if (maDatPhong == null) {
+        javax.swing.JOptionPane.showMessageDialog(this, "Chỉ khách đã có đơn xác nhận/hoàn thành mới gửi được.");
+        return;
+    }
+    if (danhGiaDAO.insert(maDatPhong, phong.getMaPhong(), currentUser.getMaNguoiDung(), selectedRating, comment)) {
+        if (txtReviewComment != null) {
+            txtReviewComment.setText("");
         }
-        if (phong == null) {
-            return;
-        }
-        String comment = txtReviewComment != null ? txtReviewComment.getText().trim() : "";
-        if (comment.isEmpty()) {
-            javax.swing.JOptionPane.showMessageDialog(this, "Vui lòng nhập nội dung đánh giá.");
-            return;
-        }
-        Integer maDatPhong = danhGiaDAO.timMaDatPhongCoTheDanhGia(currentUser.getMaNguoiDung(), phong.getMaPhong());
-        if (maDatPhong == null) {
-            javax.swing.JOptionPane.showMessageDialog(this, "Chỉ khách đã có đơn xác nhận/hoàn thành mới gửi được.");
-            return;
-        }
-        if (danhGiaDAO.insert(maDatPhong, phong.getMaPhong(), currentUser.getMaNguoiDung(), selectedRating, comment)) {
-            if (txtReviewComment != null) {
-                txtReviewComment.setText("");
-            }
-            reloadReviews();
-            javax.swing.JOptionPane.showMessageDialog(this, "Đã gửi đánh giá.");
-        } else {
-            javax.swing.JOptionPane.showMessageDialog(this, "Không thể lưu đánh giá lúc này.");
-        }
+        selectedRating = 0;
+        refreshStarButtons();
+        reloadReviews();
+        javax.swing.JOptionPane.showMessageDialog(this, "Đã gửi đánh giá.");
+    } else {
+        javax.swing.JOptionPane.showMessageDialog(this, "Không thể lưu đánh giá lúc này.");
+    }
     }//GEN-LAST:event_btnSubmitReviewActionPerformed
 
     private void txtNoteActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtNoteActionPerformed

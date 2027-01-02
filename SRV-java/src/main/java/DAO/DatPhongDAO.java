@@ -26,8 +26,7 @@ public class DatPhongDAO {
             ORDER BY dp.ngay_tao DESC, dp.ma_dat_phong DESC
             """;
 
-        try (Connection con = DBConnect.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
+        try (Connection con = DBConnect.getConnection(); PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, maKhach);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -40,8 +39,12 @@ public class DatPhongDAO {
 
                     Date dNhan = rs.getDate("ngay_nhan_phong");
                     Date dTra = rs.getDate("ngay_tra_phong");
-                    if (dNhan != null) dp.setNgayNhanPhong(dNhan.toLocalDate());
-                    if (dTra != null) dp.setNgayTraPhong(dTra.toLocalDate());
+                    if (dNhan != null) {
+                        dp.setNgayNhanPhong(dNhan.toLocalDate());
+                    }
+                    if (dTra != null) {
+                        dp.setNgayTraPhong(dTra.toLocalDate());
+                    }
 
                     dp.setSoKhach(rs.getInt("so_khach"));
                     dp.setTongTien(rs.getBigDecimal("tong_tien"));
@@ -50,7 +53,9 @@ public class DatPhongDAO {
                     dp.setGhiChu(rs.getString("ghi_chu"));
 
                     Timestamp ts = rs.getTimestamp("ngay_tao");
-                    if (ts != null) dp.setNgayTao(ts.toLocalDateTime());
+                    if (ts != null) {
+                        dp.setNgayTao(ts.toLocalDateTime());
+                    }
                     list.add(dp);
                 }
             }
@@ -69,8 +74,7 @@ public class DatPhongDAO {
               AND ma_khach = ?
               AND trang_thai = 'CHO_DUYET'
             """;
-        try (Connection con = DBConnect.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
+        try (Connection con = DBConnect.getConnection(); PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, maDatPhong);
             ps.setInt(2, maKhach);
             return ps.executeUpdate() > 0;
@@ -89,8 +93,7 @@ public class DatPhongDAO {
               AND ngay_nhan_phong < ?
               AND ngay_tra_phong > ?
             """;
-        try (Connection con = DBConnect.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
+        try (Connection con = DBConnect.getConnection(); PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, maPhong);
             ps.setDate(2, Date.valueOf(ngayTra));
             ps.setDate(3, Date.valueOf(ngayNhan));
@@ -102,37 +105,43 @@ public class DatPhongDAO {
             return true;
         }
     }
-    
-        public boolean insert(DatPhong dp) {
-    String sql = """
+
+    public boolean insert(DatPhong dp) {
+        String sql = """
         INSERT INTO dbo.DatPhong (
             ma_phong, ma_khach, ngay_nhan_phong, ngay_tra_phong,
             so_khach, tong_tien, so_tien_giam, ma_khuyen_mai, trang_thai, ghi_chu, ngay_tao
         )
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIME())
         """;
-    try (Connection con = DBConnect.getConnection();
-         PreparedStatement ps = con.prepareStatement(sql)) {
-        ps.setInt(1, dp.getMaPhong());
-        ps.setInt(2, dp.getMaKhach());
-        ps.setDate(3, dp.getNgayNhanPhong() != null ? Date.valueOf(dp.getNgayNhanPhong()) : null);
-        ps.setDate(4, dp.getNgayTraPhong() != null ? Date.valueOf(dp.getNgayTraPhong()) : null);
-        ps.setInt(5, dp.getSoKhach());
-        ps.setBigDecimal(6, dp.getTongTien());
-        ps.setBigDecimal(7, dp.getSoTienGiam() != null ? dp.getSoTienGiam() : java.math.BigDecimal.ZERO);
-        if (dp.getMaKhuyenMai() != null) {
-            ps.setInt(8, dp.getMaKhuyenMai());
-        } else {
-            ps.setNull(8, java.sql.Types.INTEGER);
+        try (Connection con = DBConnect.getConnection(); PreparedStatement ps = con.prepareStatement(sql, java.sql.Statement.RETURN_GENERATED_KEYS)) {
+            ps.setInt(1, dp.getMaPhong());
+            ps.setInt(2, dp.getMaKhach());
+            ps.setDate(3, dp.getNgayNhanPhong() != null ? Date.valueOf(dp.getNgayNhanPhong()) : null);
+            ps.setDate(4, dp.getNgayTraPhong() != null ? Date.valueOf(dp.getNgayTraPhong()) : null);
+            ps.setInt(5, dp.getSoKhach());
+            ps.setBigDecimal(6, dp.getTongTien());
+            ps.setBigDecimal(7, dp.getSoTienGiam() != null ? dp.getSoTienGiam() : java.math.BigDecimal.ZERO);
+            if (dp.getMaKhuyenMai() != null) {
+                ps.setInt(8, dp.getMaKhuyenMai());
+            } else {
+                ps.setNull(8, java.sql.Types.INTEGER);
+            }
+            ps.setString(9, dp.getTrangThai() != null ? dp.getTrangThai() : "CHO_DUYET");
+            ps.setString(10, dp.getGhiChu());
+            int rows = ps.executeUpdate();
+            if (rows > 0) {
+                try (ResultSet rs = ps.getGeneratedKeys()) {
+                    if (rs.next()) {
+                        dp.setMaDatPhong(rs.getInt(1));
+                    }
+                }
+            }
+            return rows > 0;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
         }
-        ps.setString(9, dp.getTrangThai() != null ? dp.getTrangThai() : "CHO_DUYET");
-        ps.setString(10, dp.getGhiChu());
-        return ps.executeUpdate() > 0;
-    } catch (Exception e) {
-        e.printStackTrace();
-        return false;
     }
-}
-
 
 }

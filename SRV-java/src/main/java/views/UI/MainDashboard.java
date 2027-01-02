@@ -19,6 +19,7 @@ public class MainDashboard extends javax.swing.JFrame {
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(MainDashboard.class.getName());
     private final NguoiDung currentUser;
+    private BookingHistoryPanel historyPanel;
     private CardLayout cardLayout;
     private JButton[] allTabs;
 
@@ -70,13 +71,15 @@ public class MainDashboard extends javax.swing.JFrame {
         allTabs = new JButton[] {
             btnTabExplore, btnTabHistory,
             btnTabHostRooms, btnTabHostBookings,
-            btnTabAdminStats, btnTabAdminApprove, btnTabAdminUsers,btnAdminHistory
+            btnTabAdminStats, btnTabAdminApprove, btnTabAdminUsers, btnAdminHistory
         };
     }
 
     private void setupUserAndRole() {
         lblUserName.setText(currentUser.getHoTen());
-        String role = currentUser.getVaiTro().toUpperCase();
+        String role = currentUser.getVaiTro() != null
+            ? currentUser.getVaiTro().trim().toUpperCase()
+            : "GUEST";
 
         for (JButton btn : allTabs) {
             btn.setVisible(false);
@@ -118,7 +121,9 @@ public class MainDashboard extends javax.swing.JFrame {
     private void initPages() {
         cardLayout = (CardLayout) panelContent.getLayout();
         panelContent.removeAll();
-        String role = currentUser.getVaiTro().toUpperCase();
+        String role = currentUser.getVaiTro() != null
+            ? currentUser.getVaiTro().trim().toUpperCase()
+            : "GUEST";
 
         switch (role) {
             case "CHU_NHA":
@@ -129,15 +134,22 @@ public class MainDashboard extends javax.swing.JFrame {
 
             case "QUAN_TRI":
                 panelContent.add(new JPanel(), "ADMIN_STATS");   // TODO: new AdminStatsPanel(currentUser)
-                panelContent.add(new DuyetPhong(), "ADMIN_APPROVE"); // TODO: new AdminApprovePanel(currentUser)
+                panelContent.add(new DuyetPhong(), "ADMIN_APPROVE");
                 panelContent.add(new adminuser(), "ADMIN_USERS");
-                panelContent.add(new AdminHistory(), "ADMIN_HISTORY");// TODO: new AdminUsersPanel(currentUser)
+                panelContent.add(new AdminHistory(), "ADMIN_HISTORY");
                 switchTab("ADMIN_APPROVE", btnTabAdminApprove);
                 break;
 
             default: // GUEST
-                panelContent.add(new GuestDashboardPanel(), "EXPLORE");       // TODO: new ExploreRoomsPanel(currentUser)
-                panelContent.add(new BookingHistoryPanel(), "HISTORY");       // TODO: new BookingHistoryPanel(currentUser)
+                GuestDashboardPanel guestDashboardPanel = new GuestDashboardPanel(currentUser);
+                guestDashboardPanel.setOnBookingSuccess(() -> {
+                    refreshHistoryTab();
+                    switchTab("HISTORY", btnTabHistory);
+                });
+                panelContent.add(guestDashboardPanel, "EXPLORE");
+                historyPanel = new BookingHistoryPanel();
+                historyPanel.setCurrentUser(currentUser);
+                panelContent.add(historyPanel, "HISTORY");
                 switchTab("EXPLORE", btnTabExplore);
                 break;
         }
@@ -149,6 +161,8 @@ public class MainDashboard extends javax.swing.JFrame {
         }
         activeBtn.putClientProperty(FlatClientProperties.STYLE, TAB_ACTIVE);
         cardLayout.show(panelContent, cardName);
+        panelContent.revalidate();
+        panelContent.repaint();
     }
     
     private JPanel createWhiteCard() {
@@ -164,6 +178,13 @@ public class MainDashboard extends javax.swing.JFrame {
         return wrapper;
     }
     
+    private void refreshHistoryTab() {
+        if (historyPanel != null) {
+            historyPanel.setCurrentUser(currentUser); 
+        }
+        panelContent.revalidate();
+        panelContent.repaint();
+    }
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
@@ -271,7 +292,6 @@ public class MainDashboard extends javax.swing.JFrame {
         btnAdminHistory.setText("Nhật ký hệ thống");
         btnAdminHistory.addActionListener(this::btnAdminHistoryActionPerformed);
         panelTabs.add(btnAdminHistory);
-
         panelHeader.add(panelTabs, java.awt.BorderLayout.CENTER);
 
         getContentPane().add(panelHeader, java.awt.BorderLayout.PAGE_START);
@@ -287,6 +307,7 @@ public class MainDashboard extends javax.swing.JFrame {
     }//GEN-LAST:event_btnTabExploreActionPerformed
 
     private void btnTabHistoryActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnTabHistoryActionPerformed
+        refreshHistoryTab();
         switchTab("HISTORY", btnTabHistory);
     }//GEN-LAST:event_btnTabHistoryActionPerformed
 
@@ -309,7 +330,7 @@ public class MainDashboard extends javax.swing.JFrame {
     private void btnTabAdminUsersActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnTabAdminUsersActionPerformed
         switchTab("ADMIN_USERS", btnTabAdminUsers);
     }//GEN-LAST:event_btnTabAdminUsersActionPerformed
-    
+
     private void btnLogoutActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLogoutActionPerformed
         int confirm = JOptionPane.showConfirmDialog(
             this, "Bạn có chắc muốn đăng xuất?", "Đăng xuất", JOptionPane.YES_NO_OPTION
@@ -321,10 +342,8 @@ public class MainDashboard extends javax.swing.JFrame {
     }//GEN-LAST:event_btnLogoutActionPerformed
 
     private void btnAdminHistoryActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAdminHistoryActionPerformed
-            // TODO add your handling code here:
-            switchTab("ADMIN_HISTORY", btnAdminHistory);
+        switchTab("ADMIN_HISTORY", btnAdminHistory);
     }//GEN-LAST:event_btnAdminHistoryActionPerformed
-
 
     public static void main(String args[]) {
         /* Set the Nimbus look and feel */
