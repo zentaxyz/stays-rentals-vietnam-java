@@ -865,7 +865,6 @@ public class RoomDetailDialog extends javax.swing.JDialog {
         setTitle("Chi tiết chỗ ở");
         setModal(true);
         setPreferredSize(new java.awt.Dimension(1080, 780));
-        getContentPane().setLayout(new java.awt.BorderLayout());
 
         pnlHeader.setLayout(new java.awt.GridLayout(2, 1, 0, 4));
 
@@ -988,7 +987,7 @@ public class RoomDetailDialog extends javax.swing.JDialog {
 
         pnlReviews.add(scpReviewComment);
 
-        pnlReviewFooter.setLayout(new java.awt.FlowLayout(2));
+        pnlReviewFooter.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT));
 
         lblReviewHint.setText("<html><div style='width:220px;'>Chỉ khách đã có đơn xác nhận/hoàn thành mới gửi được.</div></html>");
         pnlReviewFooter.add(lblReviewHint);
@@ -1068,7 +1067,7 @@ public class RoomDetailDialog extends javax.swing.JDialog {
         pnlBookingCard.add(pnlPromo);
         pnlBookingCard.add(lblTrangThaiKM);
 
-        pnlActions.setLayout(new java.awt.FlowLayout(1, 10, 6));
+        pnlActions.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.CENTER, 10, 6));
 
         btnBook.setText("Đặt phòng");
         btnBook.addActionListener(this::btnBookActionPerformed);

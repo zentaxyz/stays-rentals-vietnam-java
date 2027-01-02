@@ -45,7 +45,6 @@ public class HostBookingsPanel extends javax.swing.JPanel {
     private JLabel lblTotal;
     private JLabel lblPending;
     private JLabel lblConfirmed;
-    private JLabel lblCompleted;
 
     /**
      * Creates new form HostBookingsPanel
@@ -101,14 +100,13 @@ public class HostBookingsPanel extends javax.swing.JPanel {
         lblTotal = attachKpiNumber(cardTotal, jLabel3, new Color(17, 24, 39));
         lblPending = attachKpiNumber(cardPending, jLabel4, new Color(180, 83, 9));
         lblConfirmed = attachKpiNumber(cardConfirmed, jLabel5, new Color(29, 78, 216));
-        lblCompleted = attachKpiNumber(cardCompleted, jLabel6, new Color(5, 150, 105));
+       
 
         // Style FlatLaf
         String flat = FlatClientProperties.STYLE;
         cardTotal.putClientProperty(flat, "arc: 12; background: #FFFFFF; border: 1,1,1,1,#E5E7EB,1,12");
         cardPending.putClientProperty(flat, "arc: 12; background: #FFFBEB; border: 1,1,1,1,#FCD34D,1,12");
         cardConfirmed.putClientProperty(flat, "arc: 12; background: #EFF6FF; border: 1,1,1,1,#BFDBFE,1,12");
-        cardCompleted.putClientProperty(flat, "arc: 12; background: #ECFDF5; border: 1,1,1,1,#A7F3D0,1,12");
         cardMain.putClientProperty(flat, "arc: 14; background: #FFFFFF; border: 1,1,1,1,#E5E7EB,1,14");
 
         txtSearch.putClientProperty("JTextField.placeholderText", "Tìm mã đơn, phòng, khách...");
@@ -116,7 +114,6 @@ public class HostBookingsPanel extends javax.swing.JPanel {
         btnPromo.putClientProperty(flat, "arc: 8; background: #E11D48; hoverBackground: #BE123C; foreground: #FFFFFF; borderWidth: 0; focusWidth: 0; font: bold");
         btnApprove.putClientProperty(flat, "arc: 8; background: #ECFDF5; foreground: #047857; borderColor: #A7F3D0; focusWidth: 0; font: bold");
         btnReject.putClientProperty(flat, "arc: 8; background: #FFF1F2; foreground: #E11D48; borderColor: #FECDD3; focusWidth: 0; font: bold");
-        btnComplete.putClientProperty(flat, "arc: 8; background: #FFFFFF; foreground: #374151; focusWidth: 0");
 
         // Gắn sự kiện nút & bộ lọc
         btnPromo.addActionListener(e -> openPromoDialog());
@@ -194,7 +191,6 @@ public class HostBookingsPanel extends javax.swing.JPanel {
             lblTotal.setText(String.valueOf(kpi[0]));
             lblPending.setText(String.valueOf(kpi[1]));
             lblConfirmed.setText(String.valueOf(kpi[2]));
-            lblCompleted.setText(String.valueOf(kpi[3]));
         } catch (SQLException ex) {
             // Bỏ qua lỗi KPI phụ nếu danh sách chính đã báo lỗi
         }
@@ -305,15 +301,12 @@ public class HostBookingsPanel extends javax.swing.JPanel {
         jLabel4 = new javax.swing.JLabel();
         cardConfirmed = new javax.swing.JPanel();
         jLabel5 = new javax.swing.JLabel();
-        cardCompleted = new javax.swing.JPanel();
-        jLabel6 = new javax.swing.JLabel();
         cardMain = new javax.swing.JPanel();
         txtSearch = new javax.swing.JTextField();
         jComboBox1 = new javax.swing.JComboBox<>();
         btnRefresh = new javax.swing.JButton();
         btnApprove = new javax.swing.JButton();
         btnReject = new javax.swing.JButton();
-        btnComplete = new javax.swing.JButton();
         jScrollPane1 = new javax.swing.JScrollPane();
         tblBookings = new javax.swing.JTable();
 
@@ -341,7 +334,7 @@ public class HostBookingsPanel extends javax.swing.JPanel {
             .addGroup(cardTotalLayout.createSequentialGroup()
                 .addContainerGap()
                 .addComponent(jLabel3)
-                .addContainerGap(162, Short.MAX_VALUE))
+                .addContainerGap(242, Short.MAX_VALUE))
         );
         cardTotalLayout.setVerticalGroup(
             cardTotalLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -365,7 +358,7 @@ public class HostBookingsPanel extends javax.swing.JPanel {
             .addGroup(cardPendingLayout.createSequentialGroup()
                 .addContainerGap()
                 .addComponent(jLabel4)
-                .addContainerGap(130, Short.MAX_VALUE))
+                .addContainerGap(210, Short.MAX_VALUE))
         );
         cardPendingLayout.setVerticalGroup(
             cardPendingLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -389,7 +382,7 @@ public class HostBookingsPanel extends javax.swing.JPanel {
             .addGroup(cardConfirmedLayout.createSequentialGroup()
                 .addContainerGap()
                 .addComponent(jLabel5)
-                .addContainerGap(146, Short.MAX_VALUE))
+                .addContainerGap(226, Short.MAX_VALUE))
         );
         cardConfirmedLayout.setVerticalGroup(
             cardConfirmedLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -401,30 +394,6 @@ public class HostBookingsPanel extends javax.swing.JPanel {
 
         pnlKpi.add(cardConfirmed);
 
-        cardCompleted.setBackground(new java.awt.Color(204, 255, 204));
-
-        jLabel6.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
-        jLabel6.setText("Hoàn tất");
-
-        javax.swing.GroupLayout cardCompletedLayout = new javax.swing.GroupLayout(cardCompleted);
-        cardCompleted.setLayout(cardCompletedLayout);
-        cardCompletedLayout.setHorizontalGroup(
-            cardCompletedLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(cardCompletedLayout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(jLabel6)
-                .addContainerGap(167, Short.MAX_VALUE))
-        );
-        cardCompletedLayout.setVerticalGroup(
-            cardCompletedLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(cardCompletedLayout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(jLabel6)
-                .addContainerGap(90, Short.MAX_VALUE))
-        );
-
-        pnlKpi.add(cardCompleted);
-
         jComboBox1.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Tất cả", "Chờ duyệt", "Đã xác nhận", "Hoàn tất ", "Đã hủy / Từ chối", " " }));
 
         btnRefresh.setText("Làm mới");
@@ -432,9 +401,6 @@ public class HostBookingsPanel extends javax.swing.JPanel {
         btnApprove.setText("Duyệt đơn");
 
         btnReject.setText("Từ chối");
-
-        btnComplete.setText("Hoàn tất đơn");
-        btnComplete.addActionListener(this::btnCompleteActionPerformed);
 
         tblBookings.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
@@ -479,10 +445,9 @@ public class HostBookingsPanel extends javax.swing.JPanel {
                         .addComponent(btnRefresh)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                         .addComponent(btnApprove)
-                        .addGap(18, 18, 18)
+                        .addGap(26, 26, 26)
                         .addComponent(btnReject)
-                        .addGap(18, 18, 18)
-                        .addComponent(btnComplete)))
+                        .addGap(11, 11, 11)))
                 .addContainerGap())
         );
         cardMainLayout.setVerticalGroup(
@@ -494,8 +459,7 @@ public class HostBookingsPanel extends javax.swing.JPanel {
                     .addComponent(jComboBox1, javax.swing.GroupLayout.PREFERRED_SIZE, 31, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(btnRefresh, javax.swing.GroupLayout.PREFERRED_SIZE, 31, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(btnApprove, javax.swing.GroupLayout.PREFERRED_SIZE, 31, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(btnReject, javax.swing.GroupLayout.PREFERRED_SIZE, 31, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(btnComplete, javax.swing.GroupLayout.PREFERRED_SIZE, 31, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(btnReject, javax.swing.GroupLayout.PREFERRED_SIZE, 31, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addGap(18, 18, 18)
                 .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 403, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap(30, Short.MAX_VALUE))
@@ -538,10 +502,6 @@ public class HostBookingsPanel extends javax.swing.JPanel {
         );
     }// </editor-fold>//GEN-END:initComponents
 
-    private void btnCompleteActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCompleteActionPerformed
-        completeSelectedBooking();
-    }//GEN-LAST:event_btnCompleteActionPerformed
-
     public static void main(String[] args) {
         try {
             com.formdev.flatlaf.FlatLightLaf.setup();
@@ -565,11 +525,9 @@ public class HostBookingsPanel extends javax.swing.JPanel {
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnApprove;
-    private javax.swing.JButton btnComplete;
     private javax.swing.JButton btnPromo;
     private javax.swing.JButton btnRefresh;
     private javax.swing.JButton btnReject;
-    private javax.swing.JPanel cardCompleted;
     private javax.swing.JPanel cardConfirmed;
     private javax.swing.JPanel cardMain;
     private javax.swing.JPanel cardPending;
@@ -580,7 +538,6 @@ public class HostBookingsPanel extends javax.swing.JPanel {
     private javax.swing.JLabel jLabel3;
     private javax.swing.JLabel jLabel4;
     private javax.swing.JLabel jLabel5;
-    private javax.swing.JLabel jLabel6;
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JPanel pnlKpi;
     private javax.swing.JTable tblBookings;
