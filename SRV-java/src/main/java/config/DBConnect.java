@@ -11,7 +11,7 @@ import java.sql.SQLException;
  * @author Lenovo
  */
 public class DBConnect {
-    private static final String SERVER  = "localhost\\SQLEXPRESS";
+    private static final String SERVER  = "localhost\\MSSQLSERVER";
     private static final String DB_NAME = "SRV-DB";
 
 private static final String URL = "jdbc:sqlserver://" + SERVER
