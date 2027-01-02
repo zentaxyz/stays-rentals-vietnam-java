@@ -36,6 +36,7 @@ public class BookingHistoryPanel extends javax.swing.JPanel {
     private final DatPhongDAO datPhongDAO = new DatPhongDAO();
     private final PhongDAO phongDAO = new PhongDAO();
     private final DAO.ChiTietDatPhongDAO chiTietDAO = new DAO.ChiTietDatPhongDAO();
+    private final DAO.DanhGiaDAO danhGiaDAO = new DAO.DanhGiaDAO();
     private final DateTimeFormatter dFmt = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private final NumberFormat moneyFmt = NumberFormat.getInstance(new Locale("vi", "VN"));
 
@@ -95,15 +96,38 @@ public class BookingHistoryPanel extends javax.swing.JPanel {
         tblHistory.addMouseListener(new java.awt.event.MouseAdapter() {
             @Override
             public void mouseClicked(java.awt.event.MouseEvent e) {
-                if (e.getClickCount() == 2) {
-                    int row = tblHistory.rowAtPoint(e.getPoint());
-                    if (row >= 0 && row < currentList.size()) {
-                        DatPhong dp = currentList.get(row);
-                        model.ChiTietDatPhong ct = chiTietDAO.findByMaDatPhong(dp.getMaDatPhong());
-                        if (ct != null) {
+                int row = tblHistory.rowAtPoint(e.getPoint());
+                int col = tblHistory.columnAtPoint(e.getPoint());
+                if (row < 0 || row >= currentList.size()) {
+                    return;
+                }
+
+                DatPhong dp = currentList.get(row);
+
+                // click vào cột ("Đánh giá") để mở RoomDetailDialog để đánh giá
+                if (col == 9 && e.getClickCount() == 1) {
+                    if ("Đánh giá".equals(historyModel.getValueAt(row, 9))) {
+                        Phong phong = findPhongById(dp.getMaPhong());
+                        if (phong != null) {
                             java.awt.Window owner = javax.swing.SwingUtilities.getWindowAncestor(BookingHistoryPanel.this);
-                            new BookingDetailDialog(owner, ct).setVisible(true);
+                            RoomDetailDialog dialog = new RoomDetailDialog(owner, currentUser, phong, p -> {
+                            });
+                            dialog.setViewOnly(true);
+                            loadDialogImage(dialog.getImageLabel(), phong.getDuongDanAnh());
+                            dialog.setLocationRelativeTo(owner);
+                            dialog.setVisible(true);
+                            btnRefresh.doClick(); // Cập nhật lại cột "Đánh giá" -> "Đã đánh giá"
                         }
+                    }
+                    return;
+                }
+
+                // Nhấp đúp các cột khác để mở chi tiết đơn
+                if (e.getClickCount() == 2) {
+                    model.ChiTietDatPhong ct = chiTietDAO.findByMaDatPhong(dp.getMaDatPhong());
+                    if (ct != null) {
+                        java.awt.Window owner = javax.swing.SwingUtilities.getWindowAncestor(BookingHistoryPanel.this);
+                        new BookingDetailDialog(owner, ct).setVisible(true);
                     }
                 }
             }
@@ -117,7 +141,7 @@ public class BookingHistoryPanel extends javax.swing.JPanel {
 
         btnRefresh.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         btnViewRoom.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btnCancel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));     
+        btnCancel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         btnRefresh.putClientProperty(FlatClientProperties.STYLE, "arc: 8; focusWidth: 0");
         btnViewRoom.putClientProperty(FlatClientProperties.STYLE, "arc: 8; focusWidth: 0");
         btnCancel.putClientProperty(
@@ -129,7 +153,7 @@ public class BookingHistoryPanel extends javax.swing.JPanel {
     private void initTable() {
         String[] cols = {
             "Mã đơn", "Phòng", "Thành phố", "Nhận phòng", "Trả phòng",
-            "Số đêm", "Khách", "Tổng tiền", "Trạng thái"
+            "Số đêm", "Khách", "Tổng tiền", "Trạng thái", "Đánh giá"
         };
         historyModel = new DefaultTableModel(cols, 0) {
             @Override
@@ -177,6 +201,23 @@ public class BookingHistoryPanel extends javax.swing.JPanel {
                 }
                 return c;
             }
+        });
+        tblHistory.getColumnModel().getColumn(9).setCellRenderer((table, value, isSelected, hasFocus, row, column) -> {
+            String text = value != null ? value.toString() : "";
+            if ("Đánh giá".equals(text)) {
+                javax.swing.JButton btn = new javax.swing.JButton("Đánh giá");
+                btn.setFont(new Font("Segoe UI", Font.BOLD, 12));
+                btn.setBackground(new Color(255, 56, 92));
+                btn.setForeground(Color.WHITE);
+                btn.setFocusPainted(false);
+                return btn;
+            }
+            javax.swing.JLabel lbl = new javax.swing.JLabel(text, javax.swing.SwingConstants.CENTER);
+            lbl.setOpaque(true);
+            lbl.setBackground(isSelected ? table.getSelectionBackground() : Color.WHITE);
+            lbl.setFont(new Font("Segoe UI", Font.BOLD, 12));
+            lbl.setForeground("Đã đánh giá".equals(text) ? new Color(5, 150, 105) : new Color(156, 163, 175));
+            return lbl;
         });
 
         scpHistory.setBorder(BorderFactory.createLineBorder(new Color(229, 231, 235), 1));
@@ -329,7 +370,14 @@ public class BookingHistoryPanel extends javax.swing.JPanel {
             String nhan = dp.getNgayNhanPhong() != null ? dp.getNgayNhanPhong().format(dFmt) : "";
             String tra = dp.getNgayTraPhong() != null ? dp.getNgayTraPhong().format(dFmt) : "";
             String tien = dp.getTongTien() != null ? moneyFmt.format(dp.getTongTien()) + " đ" : "0 đ";
-
+            String danhGiaText;
+            if (danhGiaDAO.daDanhGiaDon(dp.getMaDatPhong())) {
+                danhGiaText = "Đã đánh giá";
+            } else if (danhGiaDAO.donCoTheDanhGia(dp.getMaDatPhong())) {
+                danhGiaText = "Đánh giá";
+            } else {
+                danhGiaText = "—";
+            }
             historyModel.addRow(new Object[]{
                 "#" + dp.getMaDatPhong(),
                 dp.getTenPhong() != null ? dp.getTenPhong() : ("Phòng #" + dp.getMaPhong()),
@@ -339,7 +387,8 @@ public class BookingHistoryPanel extends javax.swing.JPanel {
                 soDem,
                 dp.getSoKhach(),
                 tien,
-                formatTrangThai(dp.getTrangThai())
+                formatTrangThai(dp.getTrangThai()),
+                danhGiaText
             });
         }
         lblStatus.setText("Tổng cộng: " + currentList.size() + " đơn đặt phòng.");
