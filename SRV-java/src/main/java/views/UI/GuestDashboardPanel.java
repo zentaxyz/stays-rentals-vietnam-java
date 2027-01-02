@@ -3,6 +3,7 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JPanel.java to edit this template
  */
 package views.UI;
+
 import model.NguoiDung;
 
 /**
@@ -10,6 +11,7 @@ import model.NguoiDung;
  * @author Arisu
  */
 public class GuestDashboardPanel extends javax.swing.JPanel {
+
     private NguoiDung currentUser;
     private boolean isResettingFilters = false;
     private Runnable onBookingSuccess;
@@ -18,10 +20,10 @@ public class GuestDashboardPanel extends javax.swing.JPanel {
     private static final java.util.Map<String, javax.swing.ImageIcon> IMAGE_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
     private static final java.text.NumberFormat VND_FORMAT = java.text.NumberFormat.getInstance(new java.util.Locale("vi", "VN"));
     private static final String PH_KEYWORD = "Tìm tên phòng, địa điểm,...";
-    private static final String PH_MIN     = "Giá từ (VNĐ)";
-    private static final String PH_MAX     = "Giá đến (VNĐ)";
+    private static final String PH_MIN = "Giá từ (VNĐ)";
+    private static final String PH_MAX = "Giá đến (VNĐ)";
     private static final java.awt.Color COLOR_MUTED = new java.awt.Color(153, 153, 153);
-    private static final java.awt.Color COLOR_TEXT  = new java.awt.Color(30, 41, 59);
+    private static final java.awt.Color COLOR_TEXT = new java.awt.Color(30, 41, 59);
 
     public GuestDashboardPanel(NguoiDung currentUser) {
         this.currentUser = currentUser;
@@ -35,8 +37,7 @@ public class GuestDashboardPanel extends javax.swing.JPanel {
         this.onRoomClick = (onRoomClick != null) ? onRoomClick : this::handleRoomBooking;
         initComponents();
         initRuntimeLogic();
-}
-
+    }
 
     /**
      * Creates new form GuestDashboardPanel
@@ -46,27 +47,31 @@ public class GuestDashboardPanel extends javax.swing.JPanel {
         initComponents();
         initRuntimeLogic();
     }
-    
+
     public void setOnBookingSuccess(Runnable onBookingSuccess) {
         this.onBookingSuccess = onBookingSuccess;
     }
-    
+
     private void handleRoomBooking(model.Phong phong) {
-        if (phong == null) return;
+        if (phong == null) {
+            return;
+        }
 
         java.awt.Window owner = javax.swing.SwingUtilities.getWindowAncestor(this);
         final RoomDetailDialog[] holder = new RoomDetailDialog[1];
 
         RoomDetailDialog dialog = new RoomDetailDialog(owner, currentUser, phong, selectedRoom -> {
             RoomDetailDialog d = holder[0];
-            if (d == null) return;
+            if (d == null) {
+                return;
+            }
 
             if (currentUser == null) {
                 javax.swing.JOptionPane.showMessageDialog(
-                    this,
-                    "Vui lòng đăng nhập để đặt phòng.",
-                    "Thông báo",
-                    javax.swing.JOptionPane.WARNING_MESSAGE
+                        this,
+                        "Vui lòng đăng nhập để đặt phòng.",
+                        "Thông báo",
+                        javax.swing.JOptionPane.WARNING_MESSAGE
                 );
                 return;
             }
@@ -78,11 +83,11 @@ public class GuestDashboardPanel extends javax.swing.JPanel {
 
             java.time.ZoneId zone = java.time.ZoneId.systemDefault();
             java.time.LocalDate dIn = (checkIn != null)
-                ? checkIn.toInstant().atZone(zone).toLocalDate()
-                : java.time.LocalDate.now();
+                    ? checkIn.toInstant().atZone(zone).toLocalDate()
+                    : java.time.LocalDate.now();
             java.time.LocalDate dOut = (checkOut != null)
-                ? checkOut.toInstant().atZone(zone).toLocalDate()
-                : dIn.plusDays(1);
+                    ? checkOut.toInstant().atZone(zone).toLocalDate()
+                    : dIn.plusDays(1);
 
             if (!dOut.isAfter(dIn)) {
                 javax.swing.JOptionPane.showMessageDialog(this, "Ngày trả phòng phải sau ngày nhận phòng.");
@@ -97,14 +102,14 @@ public class GuestDashboardPanel extends javax.swing.JPanel {
 
             long soDem = Math.max(1, java.time.temporal.ChronoUnit.DAYS.between(dIn, dOut));
             java.math.BigDecimal donGia = selectedRoom.getGiaMoiDem() != null
-                ? selectedRoom.getGiaMoiDem()
-                : java.math.BigDecimal.ZERO;
+                    ? selectedRoom.getGiaMoiDem()
+                    : java.math.BigDecimal.ZERO;
             java.math.BigDecimal tamTinh = donGia.multiply(java.math.BigDecimal.valueOf(soDem));
 
             java.math.BigDecimal finalTotal = d.getFinalTotal();
             java.math.BigDecimal tongTienLuu = (finalTotal != null && finalTotal.compareTo(java.math.BigDecimal.ZERO) > 0)
-                ? finalTotal
-                : tamTinh;
+                    ? finalTotal
+                    : tamTinh;
 
             java.math.BigDecimal soTienGiam = tamTinh.subtract(tongTienLuu);
             if (soTienGiam.compareTo(java.math.BigDecimal.ZERO) < 0) {
@@ -125,30 +130,11 @@ public class GuestDashboardPanel extends javax.swing.JPanel {
             dp.setTrangThai("CHO_DUYET");
             dp.setGhiChu(note);
 
-            if (!dpDao.insert(dp)) {
-                javax.swing.JOptionPane.showMessageDialog(
-                    this,
-                    "Lưu đơn đặt phòng thất bại. Kiểm tra log Output để xem lỗi SQL.",
-                    "Lỗi",
-                    javax.swing.JOptionPane.ERROR_MESSAGE
-                );
-                return;
-            }
+            dp.setTenPhong(selectedRoom.getTieuDe());
+            PaymentDialog payDialog = new PaymentDialog(owner, currentUser, dp);
+            payDialog.setVisible(true);
 
-            if (maKm != null) {
-                new DAO.KhuyenMaiDAO().tangLuotSuDungById(maKm);
-            }
-
-            javax.swing.JOptionPane.showMessageDialog(
-                this,
-                "Đã đặt phòng: " + selectedRoom.getTieuDe()
-                + "\nSố đêm: " + soDem + " | Khách: " + guests
-                + (note == null || note.isBlank() ? "" : "\nGhi chú: " + note),
-                "Xác nhận",
-                javax.swing.JOptionPane.INFORMATION_MESSAGE
-            );
-
-            if (onBookingSuccess != null) {
+            if (payDialog.isDaThanhToan() && onBookingSuccess != null) {
                 onBookingSuccess.run();
             }
         });
@@ -176,9 +162,11 @@ public class GuestDashboardPanel extends javax.swing.JPanel {
 
         dialog.setVisible(true);
     }
-    
+
     private void loadDialogImage(javax.swing.JLabel lbl, String path) {
-        if (lbl == null) return;
+        if (lbl == null) {
+            return;
+        }
         if (path == null || path.isBlank()) {
             lbl.setText("Không có ảnh");
             return;
@@ -194,9 +182,13 @@ public class GuestDashboardPanel extends javax.swing.JPanel {
             protected javax.swing.ImageIcon doInBackground() {
                 try {
                     java.net.URL url = getClass().getResource(key.startsWith("/") ? key : "/" + key);
-                    if (url == null) return null;
+                    if (url == null) {
+                        return null;
+                    }
                     java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(url);
-                    if (img == null) return null;
+                    if (img == null) {
+                        return null;
+                    }
                     java.awt.Image scaled = img.getScaledInstance(targetW, targetH, java.awt.Image.SCALE_SMOOTH);
                     return new javax.swing.ImageIcon(scaled);
                 } catch (Exception ex) {
@@ -222,12 +214,12 @@ public class GuestDashboardPanel extends javax.swing.JPanel {
             }
         }.execute();
     }
-    
+
     private void resetField(javax.swing.JTextField field, String placeholder) {
         field.setText(placeholder);
         field.setForeground(COLOR_MUTED);
     }
-    
+
     private void initRuntimeLogic() {
         java.awt.Color bgCanvas = new java.awt.Color(238, 241, 245);
 
@@ -258,7 +250,6 @@ public class GuestDashboardPanel extends javax.swing.JPanel {
 
         loadRooms(null, null, null, null);
     }
-
 
     public void loadRooms(String keyword, String city, java.math.BigDecimal minPrice, java.math.BigDecimal maxPrice) {
         lblCount.setText("Đang tải danh sách chỗ ở...");
@@ -296,10 +287,10 @@ public class GuestDashboardPanel extends javax.swing.JPanel {
         pnlGrid.repaint();
     }
 
-        private javax.swing.JPanel createRoomCard(model.Phong p) {
+    private javax.swing.JPanel createRoomCard(model.Phong p) {
         final java.awt.Color pinkBorder = new java.awt.Color(244, 143, 177);
-        final java.awt.Color pinkHover  = new java.awt.Color(236, 64, 122);
-        final java.awt.Color[] currentBorder = { pinkBorder };
+        final java.awt.Color pinkHover = new java.awt.Color(236, 64, 122);
+        final java.awt.Color[] currentBorder = {pinkBorder};
 
         javax.swing.JPanel card = new javax.swing.JPanel(new java.awt.BorderLayout(0, 6)) {
             @Override
@@ -353,7 +344,9 @@ public class GuestDashboardPanel extends javax.swing.JPanel {
         card.addMouseListener(new java.awt.event.MouseAdapter() {
             @Override
             public void mouseClicked(java.awt.event.MouseEvent e) {
-                if (onRoomClick != null) onRoomClick.accept(p);
+                if (onRoomClick != null) {
+                    onRoomClick.accept(p);
+                }
             }
 
             @Override
@@ -370,7 +363,6 @@ public class GuestDashboardPanel extends javax.swing.JPanel {
         });
         return card;
     }
-
 
     private javax.swing.JLabel createRoomImageLabel(String path) {
         int w = 300, h = 165;
@@ -397,9 +389,13 @@ public class GuestDashboardPanel extends javax.swing.JPanel {
             protected javax.swing.ImageIcon doInBackground() {
                 try {
                     java.net.URL url = getClass().getResource(key.startsWith("/") ? key : "/" + key);
-                    if (url == null) return null;
+                    if (url == null) {
+                        return null;
+                    }
                     java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(url);
-                    if (img == null) return null;
+                    if (img == null) {
+                        return null;
+                    }
                     return new javax.swing.ImageIcon(img.getScaledInstance(w, h, java.awt.Image.SCALE_SMOOTH));
                 } catch (Exception e) {
                     return null;
@@ -424,8 +420,8 @@ public class GuestDashboardPanel extends javax.swing.JPanel {
         }.execute();
         return lbl;
     }
-    
-        private void installPlaceholder(javax.swing.JTextField field, String placeholder) {
+
+    private void installPlaceholder(javax.swing.JTextField field, String placeholder) {
         field.addFocusListener(new java.awt.event.FocusAdapter() {
             @Override
             public void focusGained(java.awt.event.FocusEvent e) {
@@ -446,14 +442,18 @@ public class GuestDashboardPanel extends javax.swing.JPanel {
             }
         });
     }
-        
-        private java.math.BigDecimal parsePrice(javax.swing.JTextField field, String placeholder) {
-            if (field == null) return null;
-            String raw = field.getText();
-            if (raw == null || raw.isBlank() || raw.equals(placeholder)) return null;
-            String digits = raw.replaceAll("[^0-9]", "");
-            return digits.isEmpty() ? null : new java.math.BigDecimal(digits);
-}
+
+    private java.math.BigDecimal parsePrice(javax.swing.JTextField field, String placeholder) {
+        if (field == null) {
+            return null;
+        }
+        String raw = field.getText();
+        if (raw == null || raw.isBlank() || raw.equals(placeholder)) {
+            return null;
+        }
+        String digits = raw.replaceAll("[^0-9]", "");
+        return digits.isEmpty() ? null : new java.math.BigDecimal(digits);
+    }
 
     /**
      * This method is called from within the constructor to initialize the form.
@@ -528,12 +528,16 @@ public class GuestDashboardPanel extends javax.swing.JPanel {
         add(pnlCenter, java.awt.BorderLayout.CENTER);
     }// </editor-fold>//GEN-END:initComponents
 
-    
+
     private void btnSearchActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSearchActionPerformed
         String kw = txtKeyword.getText().trim();
-        if (kw.isEmpty() || kw.equals(PH_KEYWORD)) kw = null;
+        if (kw.isEmpty() || kw.equals(PH_KEYWORD)) {
+            kw = null;
+        }
         String city = (String) cboCity.getSelectedItem();
-        if ("Tất cả".equals(city)) city = null;
+        if ("Tất cả".equals(city)) {
+            city = null;
+        }
         java.math.BigDecimal minP = parsePrice(txtMinPrice, PH_MIN);
         java.math.BigDecimal maxP = parsePrice(txtMaxPrice, PH_MAX);
         loadRooms(kw, city, minP, maxP);
