@@ -52,8 +52,8 @@ public class HostBookingDAO {
         String sql = """
             SELECT COUNT(*) AS tong_don,
                    SUM(CASE WHEN dp.trang_thai = 'CHO_DUYET' THEN 1 ELSE 0 END) AS cho_duyet,
-                   SUM(CASE WHEN dp.trang_thai = 'DA_XAC_NHAN' THEN 1 ELSE 0 END) AS da_xac_nhan,
-                   SUM(CASE WHEN dp.trang_thai = 'HOAN_TAT' THEN 1 ELSE 0 END) AS hoan_tat
+                   SUM(CASE WHEN dp.trang_thai = 'DA_THANH_TOAN' THEN 1 ELSE 0 END) AS da_xac_nhan,
+                   SUM(CASE WHEN dp.trang_thai = 'DA_THANH_TOAN' AND dp.ngay_tra_phong <= CAST(GETDATE() AS DATE) THEN 1 ELSE 0 END) AS hoan_tat
             FROM dbo.DatPhong dp
             JOIN dbo.Phong p ON p.ma_phong = dp.ma_phong
             WHERE p.ma_chu_nha = ?
@@ -77,7 +77,7 @@ public class HostBookingDAO {
         String sql = """
             SELECT COUNT(1) FROM dbo.DatPhong
             WHERE ma_phong = ? AND ma_dat_phong <> ?
-              AND trang_thai IN ('DA_XAC_NHAN', 'HOAN_TAT')
+              AND trang_thai = 'DA_THANH_TOAN'
               AND ngay_nhan_phong < ? AND ngay_tra_phong > ?
             """;
         try (Connection conn = DBConnect.getConnection();

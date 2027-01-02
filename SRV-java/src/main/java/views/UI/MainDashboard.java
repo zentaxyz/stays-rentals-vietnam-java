@@ -292,6 +292,7 @@ public class MainDashboard extends javax.swing.JFrame {
         btnAdminHistory.setText("Nhật ký hệ thống");
         btnAdminHistory.addActionListener(this::btnAdminHistoryActionPerformed);
         panelTabs.add(btnAdminHistory);
+
         panelHeader.add(panelTabs, java.awt.BorderLayout.CENTER);
 
         getContentPane().add(panelHeader, java.awt.BorderLayout.PAGE_START);
