@@ -122,8 +122,8 @@ public class MainDashboard extends javax.swing.JFrame {
 
         switch (role) {
             case "CHU_NHA":
-                panelContent.add(new JPanel(), "HOST_ROOMS");    // TODO: new HostRoomsPanel(currentUser)
-                panelContent.add(new JPanel(), "HOST_BOOKINGS"); // TODO: new HostBookingsPanel(currentUser)
+                panelContent.add(new HostRoomPanel(currentUser), "HOST_ROOMS");
+                panelContent.add(new HostBookingsPanel(currentUser), "HOST_BOOKINGS");
                 switchTab("HOST_ROOMS", btnTabHostRooms);
                 break;
 
